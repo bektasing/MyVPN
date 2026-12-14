@@ -18,7 +18,17 @@ MyVPN does not include VPN servers. Bring your own WireGuard `.conf` file from a
 - Includes an optional `launchd` helper daemon for passwordless connect and disconnect.
 - Includes a standalone `myvpn` CLI (`import`, `list`, `up`, `down`, `status`, `helper`).
 
-## Build and install (macOS)
+## Download
+
+Grab the latest prebuilt macOS (`arm64`) `.dmg` or `.zip` from the GitHub Releases page and copy `MyVPN.app` into `/Applications`.
+
+Because the app is unsigned (no Apple Developer ID), macOS Gatekeeper will block it on first launch. Clear the quarantine flag once in Terminal before opening it:
+
+```bash
+xattr -cr /Applications/MyVPN.app
+```
+
+## Build from source
 
 Requires macOS 13+ and Rust 1.85+.
 

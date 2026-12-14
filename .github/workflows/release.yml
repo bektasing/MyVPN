@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-macos:
+    name: Build & Release (macOS arm64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run tests
+        run: cargo test --workspace
+
+      - name: Build and package macOS release
+        run: ./scripts/package-release.sh "${GITHUB_REF_NAME}"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.dmg
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          body: |
+            Prebuilt macOS (Apple Silicon / `arm64`) release of MyVPN.
+
+            ### Install
+            1. Download the `.dmg` (or `.zip`) below and copy `MyVPN.app` into `/Applications`.
+            2. Because this app is unsigned (no Apple Developer ID), macOS Gatekeeper will block it on first launch. Clear the quarantine flag once in Terminal:
+               ```bash
+               xattr -cr /Applications/MyVPN.app
+               ```
+            3. Open **MyVPN** from `/Applications` and import your WireGuard `.conf` file.
+
+            You can verify the download against `SHA256SUMS.txt` with `shasum -a 256 -c SHA256SUMS.txt`.

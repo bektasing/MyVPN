@@ -1,5 +1,6 @@
-# Rust build artifacts
+# Rust & release build artifacts
 /target/
+/dist/
 **/*.rs.bk
 
 # macOS bundles & disk images
