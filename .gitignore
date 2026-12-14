@@ -1,0 +1,27 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# macOS bundles & disk images
+*.app
+*.dmg
+
+# WireGuard configs, keys & secrets
+*.conf
+*.key
+.env
+.env.*
+
+# macOS metadata
+.DS_Store
+
+# Editor & agent directories
+.vscode/
+.idea/
+.claude/
+.cursor/
+.openai/
+.gemini/
+*.swp
+*.swo
+*~

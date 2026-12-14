@@ -1,0 +1,24 @@
+[workspace]
+members = ["crates/myvpn-core", "crates/myvpn-cli", "crates/myvpn-tray"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "GPL-3.0-only"
+rust-version = "1.85"
+
+[workspace.dependencies]
+base64 = "0.23"
+boringtun = "0.7"
+clap = { version = "4.5", features = ["derive"] }
+libc = "0.2"
+rfd = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tao = "0.37"
+thiserror = "2"
+tray-icon = "0.24"
+ureq = "3"
+wry = "0.57"
+zeroize = "1.8"

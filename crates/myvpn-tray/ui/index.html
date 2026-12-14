@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyVPN</title>
+  <style>
+    :root {
+      --bg-top: rgba(25, 32, 40, 0.96);
+      --bg-bot: rgba(17, 22, 28, 0.98);
+      --border: rgba(255, 255, 255, 0.11);
+      --divider: rgba(255, 255, 255, 0.075);
+      --card-bg: rgba(255, 255, 255, 0.042);
+      --card-hover: rgba(255, 255, 255, 0.072);
+      --text-primary: #f1f5f9;
+      --text-secondary: #8f9ba8;
+      --text-muted: #64717f;
+      --accent: #42ebd9;
+      --accent-soft: rgba(66, 235, 217, 0.16);
+      --accent-glow: rgba(66, 235, 217, 0.34);
+      --green: #34d399;
+      --green-bg: rgba(34, 197, 94, 0.15);
+      --green-border: rgba(52, 211, 153, 0.34);
+      --amber: #f5b841;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      width: 344px;
+      height: 556px;
+      overflow: hidden;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .popover-root {
+      position: relative;
+      width: 344px;
+      height: 556px;
+      padding-top: 10px;
+    }
+
+    /* Top pointer caret seamlessly joined with the card border */
+    .caret {
+      position: absolute;
+      top: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 11px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .panel {
+      position: relative;
+      width: 344px;
+      height: 546px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Subtle radial ambient tint behind the hero when connected */
+    .panel::before {
+      content: "";
+      position: absolute;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 290px;
+      height: 250px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(66, 235, 217, 0.13) 0%, rgba(66, 235, 217, 0.0) 70%);
+      opacity: 0;
+      transition: opacity 280ms ease;
+      pointer-events: none;
+    }
+
+    .panel[data-status="connected"]::before {
+      opacity: 1;
+    }
+
+    /* Header */
+    .header {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-icon {
+      width: 22px;
+      height: 24px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(66, 235, 217, 0.35));
+    }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+    }
+
+    .engine-pill {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #9aa7b5;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 999px;
+      padding: 2.5px 9px;
+      letter-spacing: 0.01em;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: rgba(241, 245, 249, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .icon-btn.active {
+      background: rgba(66, 235, 217, 0.14);
+      color: var(--accent);
+    }
+
+    /* Settings Popover Menu */
+    .settings-menu {
+      position: absolute;
+      top: 48px;
+      right: 12px;
+      width: 232px;
+      background: rgba(22, 28, 35, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .settings-menu.open {
+      display: flex;
+    }
+
+    .menu-action {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12.5px;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 120ms ease;
+    }
+
+    .menu-action:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .menu-action.danger {
+      color: #fca5a5;
+    }
+
+    .menu-action.danger:hover {
+      background: rgba(248, 113, 113, 0.14);
+    }
+
+    .menu-sep {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 3px 6px;
+    }
+
+    /* Status Strip */
+    .status-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--divider);
+      font-size: 11.5px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      letter-spacing: 0.055em;
+      color: var(--text-secondary);
+    }
+
+    .panel[data-status="connected"] .status-left {
+      color: var(--accent);
+    }
+
+    .panel[data-status="transitioning"] .status-left {
+      color: var(--amber);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.18);
+      transition: background 200ms ease, box-shadow 200ms ease;
+    }
+
+    .panel[data-status="connected"] .status-dot {
+      background: #2be08d;
+      box-shadow: 0 0 8px rgba(43, 224, 141, 0.75), 0 0 0 3px rgba(43, 224, 141, 0.22);
+    }
+
+    .panel[data-status="transitioning"] .status-dot {
+      background: var(--amber);
+      box-shadow: 0 0 8px rgba(245, 184, 65, 0.7), 0 0 0 3px rgba(245, 184, 65, 0.22);
+      animation: pulse-dot 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.86); }
+    }
+
+    .status-right {
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 400;
+    }
+
+    /* Hero Center Power Button */
+    .hero {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 204px;
+    }
+
+    .ring-outer {
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.045);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 280ms ease;
+    }
+
+    .panel[data-status="connected"] .ring-outer {
+      border-color: rgba(66, 235, 217, 0.11);
+    }
+
+    .ring-mid {
+      width: 164px;
+      height: 164px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.065);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 280ms ease;
+    }
+
+    .panel[data-status="connected"] .ring-mid {
+      border-color: rgba(66, 235, 217, 0.20);
+    }
+
+    .power-btn {
+      width: 134px;
+      height: 134px;
+      border-radius: 50%;
+      border: 2.25px solid rgba(255, 255, 255, 0.18);
+      background: radial-gradient(circle at 50% 28%, rgba(44, 54, 66, 0.72), rgba(20, 26, 33, 0.96));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      outline: none;
+      color: #cbd5e1;
+      transition: transform 140ms ease, border-color 240ms ease, box-shadow 240ms ease, background 240ms ease, color 240ms ease;
+    }
+
+    .power-btn:hover:not(:disabled) {
+      border-color: rgba(66, 235, 217, 0.55);
+      color: #f8fafc;
+      box-shadow: 0 0 22px rgba(66, 235, 217, 0.22), 0 8px 24px rgba(0, 0, 0, 0.42);
+    }
+
+    .power-btn:active:not(:disabled) {
+      transform: scale(0.965);
+    }
+
+    .power-btn:disabled {
+      cursor: default;
+    }
+
+    .panel[data-status="connected"] .power-btn {
+      border-color: var(--accent);
+      background: radial-gradient(circle at 50% 26%, rgba(36, 86, 92, 0.72), rgba(19, 34, 41, 0.96));
+      color: var(--accent);
+      box-shadow:
+        0 0 28px rgba(66, 235, 217, 0.36),
+        0 0 8px rgba(66, 235, 217, 0.42),
+        inset 0 0 18px rgba(66, 235, 217, 0.16);
+    }
+
+    .panel[data-status="transitioning"] .power-btn {
+      border-color: var(--amber);
+      color: var(--amber);
+      box-shadow: 0 0 22px rgba(245, 184, 65, 0.28);
+      animation: pulse-ring 1.3s infinite ease-in-out;
+    }
+
+    @keyframes pulse-ring {
+      0%, 100% { box-shadow: 0 0 14px rgba(245, 184, 65, 0.22); }
+      50% { box-shadow: 0 0 28px rgba(245, 184, 65, 0.44); }
+    }
+
+    .power-icon {
+      width: 34px;
+      height: 36px;
+    }
+
+    .power-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+    }
+
+    /* Server / Profile Card */
+    .card-wrap {
+      position: relative;
+      z-index: 6;
+      padding: 0 16px 12px;
+    }
+
+    .server-card {
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 13px;
+      padding: 11px 13px;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .server-card:hover {
+      background: var(--card-hover);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .server-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .server-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .node-badge {
+      width: 30px;
+      height: 22px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, rgba(66, 235, 217, 0.18), rgba(56, 189, 248, 0.14));
+      border: 1px solid rgba(66, 235, 217, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .server-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .server-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .server-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .server-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .latency-pill {
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--green);
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .latency-pill.muted {
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.10);
+    }
+
+    .chevron {
+      color: var(--text-secondary);
+      transition: transform 160ms ease;
+    }
+
+    .server-card.expanded .chevron {
+      transform: rotate(180deg);
+    }
+
+    .server-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ip-label {
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+
+    .ip-val {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    .iface-tag {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Profile Picker Dropdown */
+    .profile-dropdown {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: calc(100% - 6px);
+      max-height: 190px;
+      overflow-y: auto;
+      background: rgba(20, 26, 33, 0.99);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 25;
+    }
+
+    .profile-dropdown.open {
+      display: flex;
+    }
+
+    .profile-option {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: inherit;
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 120ms ease;
+    }
+
+    .profile-option:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .profile-option.selected {
+      background: rgba(66, 235, 217, 0.11);
+    }
+
+    .profile-opt-name {
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .profile-opt-ep {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+
+    .profile-opt-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .profile-opt-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .profile-delete-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .profile-delete-btn:hover {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--danger);
+    }
+
+    .profile-import-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      padding: 8px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 120ms ease;
+    }
+
+    .profile-import-btn:hover {
+      background: rgba(66, 235, 217, 0.12);
+    }
+
+    /* First-Run Empty State CTA */
+    .empty-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px dashed rgba(66, 235, 217, 0.28);
+      border-radius: 13px;
+      padding: 13px 14px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .empty-card.visible {
+      display: flex;
+    }
+
+    .empty-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .empty-cta {
+      border: 1px solid rgba(66, 235, 217, 0.45);
+      background: rgba(66, 235, 217, 0.13);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+
+    .empty-cta:hover {
+      background: rgba(66, 235, 217, 0.22);
+      border-color: var(--accent);
+    }
+
+    .empty-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Inline Error Strip */
+    .error-banner {
+      margin: 0 16px 8px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.28);
+      color: #fca5a5;
+      font-size: 11px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .error-banner.visible {
+      display: flex;
+    }
+
+    .error-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .error-close {
+      border: none;
+      background: transparent;
+      color: #fca5a5;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    /* Telemetry Strip */
+    .telemetry {
+      position: relative;
+      z-index: 2;
+      padding: 4px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .rates-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .rate-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .rate-info {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .arrow-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .rate-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .rate-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .rate-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .sparkline {
+      width: 52px;
+      height: 24px;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .summary-label {
+      color: var(--text-secondary);
+    }
+
+    .summary-val {
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-top: 1px solid var(--divider);
+      background: rgba(0, 0, 0, 0.14);
+      font-size: 11.5px;
+    }
+
+    .proto-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-secondary);
+    }
+
+    .proto-val {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    .lock-icon {
+      color: #94a3b8;
+      margin-left: 1px;
+    }
+
+    .auto-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .switch {
+      position: relative;
+      width: 32px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      cursor: pointer;
+      transition: background 180ms ease;
+      padding: 0;
+    }
+
+    .switch.on {
+      background: var(--accent);
+    }
+
+    .switch-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f8fafc;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+      transition: transform 180ms ease;
+    }
+
+    .switch.on .switch-knob {
+      transform: translateX(14px);
+      background: #0d1a1c;
+    }
+  </style>
+</head>
+<body>
+  <div class="popover-root">
+    <!-- Top pointer notch -->
+    <svg class="caret" viewBox="0 0 24 11" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M1 11L10.6 1.6C11.38 0.85 12.62 0.85 13.4 1.6L23 11H1Z" fill="#192028" />
+      <path d="M1 10.5L10.6 1.4C11.38 0.68 12.62 0.68 13.4 1.4L23 10.5" stroke="rgba(255,255,255,0.13)" stroke-width="1" />
+    </svg>
+
+    <div class="panel" id="panel" data-status="disconnected">
+      <!-- Header -->
+      <header class="header">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1.8L21.5 5.4V12.5C21.5 18.4 17.4 22.8 12 24.5C6.6 22.8 2.5 18.4 2.5 12.5V5.4L12 1.8Z" stroke="#42ebd9" stroke-width="1.9" fill="rgba(66,235,217,0.08)" />
+            <path d="M8.5 16.5V9.5L12 13.5L15.5 9.5V16.5" stroke="#42ebd9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="brand-title">MYVPN</span>
+          <span class="engine-pill" id="engine-pill">v0.1 • Rust Engine</span>
+        </div>
+
+        <button class="icon-btn" id="gear-btn" title="Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+
+        <div class="settings-menu" id="settings-menu">
+          <button class="menu-action" data-action="import_profile">
+            <span>+ Import Profile (.conf)...</span>
+          </button>
+          <button class="menu-action" data-action="refresh_ip">
+            <span>↻ Refresh Public IP</span>
+          </button>
+          <div class="menu-sep"></div>
+          <button class="menu-action" id="passwordless-btn" data-action="toggle_passwordless">
+            <span>Enable Passwordless Connect</span>
+          </button>
+          <div class="menu-sep"></div>
+          <button class="menu-action danger" id="quit-disconnect-btn" data-action="quit_disconnect">
+            <span>Quit &amp; Disconnect</span>
+          </button>
+          <button class="menu-action" id="quit-keep-btn" data-action="quit_keep">
+            <span>Quit (Keep VPN Running)</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Status Strip -->
+      <div class="status-bar">
+        <div class="status-left">
+          <span class="status-dot"></span>
+          <span id="status-label">DISCONNECTED</span>
+        </div>
+        <span class="status-right" id="status-right">Secured via WireGuard</span>
+      </div>
+
+      <!-- Center Power Button -->
+      <section class="hero">
+        <div class="ring-outer">
+          <div class="ring-mid">
+            <button class="power-btn" id="power-btn" title="Connect / Disconnect">
+              <svg class="power-icon" viewBox="0 0 36 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M18 4V16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M11.8 8.4L6 10.8V19.6C6 26.8 11.1 32.1 18 34.4C24.9 32.1 30 26.8 30 19.6V10.8L24.2 8.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="power-label" id="button-label">CONNECT</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inline Error Banner -->
+      <div class="error-banner" id="error-banner">
+        <span class="error-text" id="error-text"></span>
+        <button class="error-close" id="error-close" title="Dismiss">×</button>
+      </div>
+
+      <!-- Server / Profile Card (or First-Run Empty State) -->
+      <div class="card-wrap">
+        <div class="profile-dropdown" id="profile-dropdown"></div>
+
+        <div class="empty-card" id="empty-card">
+          <span class="empty-sub">No WireGuard profiles imported yet</span>
+          <button class="empty-cta" id="empty-import-btn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14" /><path d="M5 12h14" />
+            </svg>
+            <span>Import WireGuard Config (.conf)</span>
+          </button>
+        </div>
+
+        <button class="server-card" id="server-card">
+          <div class="server-top">
+            <div class="server-left">
+              <div class="node-badge">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18" />
+                  <path d="M12 3a14 14 0 0 1 0 18" />
+                  <path d="M12 3a14 14 0 0 0 0 18" />
+                </svg>
+              </div>
+              <div class="server-meta">
+                <span class="server-name" id="profile-name">No Profile</span>
+                <span class="server-sub" id="profile-endpoint">Click to import .conf</span>
+              </div>
+            </div>
+            <div class="server-right">
+              <span class="latency-pill muted" id="latency-pill">— ms</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
+          </div>
+          <div class="server-bottom">
+            <div>
+              <span class="ip-label">IP:</span>
+              <span class="ip-val" id="public-ip">—</span>
+            </div>
+            <span class="iface-tag" id="iface-tag"></span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Telemetry & Sparklines -->
+      <section class="telemetry">
+        <div class="rates-row">
+          <div class="rate-box">
+            <div class="rate-info">
+              <div class="arrow-badge">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14" /><path d="M19 12l-7 7-7-7" />
+                </svg>
+              </div>
+              <div class="rate-text">
+                <span class="rate-label">DOWN:</span>
+                <span class="rate-val" id="down-rate">0.0 Kbps</span>
+              </div>
+            </div>
+            <svg class="sparkline" viewBox="0 0 54 24" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="downGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#42ebd9" stop-opacity="0.32" />
+                  <stop offset="100%" stop-color="#42ebd9" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path id="down-area" d="" fill="url(#downGrad)" />
+              <path id="down-line" d="" fill="none" stroke="#42ebd9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <div class="rate-box">
+            <div class="rate-info">
+              <div class="arrow-badge">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
+                </svg>
+              </div>
+              <div class="rate-text">
+                <span class="rate-label">UP:</span>
+                <span class="rate-val" id="up-rate">0.0 Kbps</span>
+              </div>
+            </div>
+            <svg class="sparkline" viewBox="0 0 54 24" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="upGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#42ebd9" stop-opacity="0.32" />
+                  <stop offset="100%" stop-color="#42ebd9" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path id="up-area" d="" fill="url(#upGrad)" />
+              <path id="up-line" d="" fill="none" stroke="#42ebd9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="summary-row">
+          <div class="summary-item">
+            <span class="summary-label">Uptime:</span>
+            <span class="summary-val" id="uptime-val">00:00:00</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Data:</span>
+            <span class="summary-val" id="data-val">0 B</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="footer">
+        <div class="proto-left">
+          <span>Protocol:</span>
+          <span class="proto-val">WireGuard (Rust)</span>
+          <svg class="lock-icon" width="11" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-6-3a2 2 0 1 1 4 0v3h-4V7z" />
+          </svg>
+        </div>
+
+        <div class="auto-wrap" id="auto-connect-row">
+          <span>Auto-Connect</span>
+          <button class="switch" id="auto-switch" role="switch" aria-checked="false">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    let currentState = null;
+    let settingsOpen = false;
+    let profilesOpen = false;
+
+    function postIpc(payload) {
+      if (window.ipc && typeof window.ipc.postMessage === "function") {
+        window.ipc.postMessage(JSON.stringify(payload));
+      }
+    }
+
+    function closeMenus() {
+      settingsOpen = false;
+      profilesOpen = false;
+      document.getElementById("settings-menu").classList.remove("open");
+      document.getElementById("gear-btn").classList.remove("active");
+      document.getElementById("profile-dropdown").classList.remove("open");
+      document.getElementById("server-card").classList.remove("expanded");
+    }
+
+    function buildSparkline(samples, width, height) {
+      const n = samples.length;
+      if (n < 2) {
+        const y = height - 2;
+        return { line: `M 0 ${y} L ${width} ${y}`, area: `M 0 ${height} L ${width} ${height} Z` };
+      }
+      const maxVal = Math.max(...samples, 1.0);
+      const pts = samples.map((v, i) => {
+        const x = (i / (n - 1)) * width;
+        const norm = Math.max(0, Math.min(1, v / maxVal));
+        const y = height - 2 - norm * (height - 5);
+        return [x, y];
+      });
+
+      // Smooth Catmull-Rom / midpoint quadratic Bezier curve
+      let line = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = ((pts[i][0] + pts[i + 1][0]) / 2).toFixed(1);
+        const my = ((pts[i][1] + pts[i + 1][1]) / 2).toFixed(1);
+        line += ` Q ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)} ${mx} ${my}`;
+      }
+      const last = pts[pts.length - 1];
+      line += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+      const area = `${line} L ${width} ${height} L 0 ${height} Z`;
+      return { line, area };
+    }
+
+    function renderProfileDropdown(state) {
+      const dd = document.getElementById("profile-dropdown");
+      dd.innerHTML = "";
+
+      if (state.profiles && state.profiles.length > 0) {
+        for (const p of state.profiles) {
+          const row = document.createElement("div");
+          row.className = "profile-option" + (p.is_selected ? " selected" : "");
+          row.setAttribute("role", "button");
+          row.tabIndex = 0;
+
+          const left = document.createElement("div");
+          left.style.minWidth = "0";
+          const nameEl = document.createElement("div");
+          nameEl.className = "profile-opt-name";
+          nameEl.textContent = p.name;
+          const epEl = document.createElement("div");
+          epEl.className = "profile-opt-ep";
+          epEl.textContent = p.endpoint || p.address || "WireGuard profile";
+          left.appendChild(nameEl);
+          left.appendChild(epEl);
+          row.appendChild(left);
+
+          const right = document.createElement("div");
+          right.className = "profile-opt-right";
+
+          if (p.is_active) {
+            const badge = document.createElement("span");
+            badge.className = "profile-opt-badge";
+            badge.textContent = "ACTIVE";
+            right.appendChild(badge);
+          }
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "profile-delete-btn";
+          delBtn.title = `Remove '${p.name}'`;
+          delBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            closeMenus();
+            postIpc({ action: "remove_profile", profile: p.name });
+          };
+          right.appendChild(delBtn);
+
+          row.appendChild(right);
+          row.onclick = (e) => {
+            e.stopPropagation();
+            closeMenus();
+            postIpc({ action: "select_profile", profile: p.name });
+          };
+          dd.appendChild(row);
+        }
+
+        const sep = document.createElement("div");
+        sep.className = "menu-sep";
+        dd.appendChild(sep);
+      }
+
+      const imp = document.createElement("button");
+      imp.className = "profile-import-btn";
+      imp.innerHTML = `<span>+ Import .conf...</span>`;
+      imp.onclick = (e) => {
+        e.stopPropagation();
+        closeMenus();
+        postIpc({ action: "import_profile" });
+      };
+      dd.appendChild(imp);
+    }
+
+    window.__MYVPN_UPDATE__ = function(state) {
+      currentState = state;
+      const panel = document.getElementById("panel");
+      panel.setAttribute("data-status", state.status_kind);
+
+      const shortVer = state.version ? state.version.split(".").slice(0, 2).join(".") : "0.1";
+      document.getElementById("engine-pill").textContent = `v${shortVer} • Rust Engine`;
+      document.getElementById("status-label").textContent = state.status_label;
+      document.getElementById("status-right").textContent = state.is_connected
+        ? "Secured via WireGuard"
+        : "WireGuard Ready";
+
+      const powerBtn = document.getElementById("power-btn");
+      powerBtn.disabled = state.is_busy;
+      document.getElementById("button-label").textContent = state.button_label;
+
+      // Profile Card vs First-Run Empty State
+      const hasProfiles = Array.isArray(state.profiles) && state.profiles.length > 0;
+      const emptyCard = document.getElementById("empty-card");
+      const serverCard = document.getElementById("server-card");
+      if (!hasProfiles && !state.is_connected) {
+        emptyCard.classList.add("visible");
+        serverCard.style.display = "none";
+      } else {
+        emptyCard.classList.remove("visible");
+        serverCard.style.display = "flex";
+        document.getElementById("profile-name").textContent =
+          state.selected_profile || "WireGuard Profile";
+        document.getElementById("profile-endpoint").textContent =
+          state.selected_endpoint_host || state.selected_endpoint || "Embedded BoringTun";
+      }
+
+      const latPill = document.getElementById("latency-pill");
+      if (typeof state.latency_ms === "number") {
+        latPill.textContent = `${state.latency_ms} ms`;
+        latPill.classList.remove("muted");
+      } else {
+        latPill.textContent = state.ip_fetching ? "…" : "— ms";
+        latPill.classList.add("muted");
+      }
+
+      document.getElementById("public-ip").textContent = state.public_ip;
+      document.getElementById("iface-tag").textContent = state.interface || "";
+
+      // Telemetry
+      document.getElementById("down-rate").textContent = state.down_rate;
+      document.getElementById("up-rate").textContent = state.up_rate;
+      document.getElementById("uptime-val").textContent = state.uptime;
+      document.getElementById("data-val").textContent = state.total_data;
+
+      const downSvg = buildSparkline(state.down_history || [], 54, 24);
+      document.getElementById("down-line").setAttribute("d", downSvg.line);
+      document.getElementById("down-area").setAttribute("d", downSvg.area);
+
+      const upSvg = buildSparkline(state.up_history || [], 54, 24);
+      document.getElementById("up-line").setAttribute("d", upSvg.line);
+      document.getElementById("up-area").setAttribute("d", upSvg.area);
+
+      // Error banner
+      const errBanner = document.getElementById("error-banner");
+      if (state.last_error) {
+        document.getElementById("error-text").textContent = state.last_error;
+        errBanner.classList.add("visible");
+      } else {
+        errBanner.classList.remove("visible");
+      }
+
+      // Auto-Connect switch
+      const sw = document.getElementById("auto-switch");
+      sw.classList.toggle("on", !!state.auto_connect);
+      sw.setAttribute("aria-checked", state.auto_connect ? "true" : "false");
+
+      // Passwordless Connect helper toggle item
+      const pwBtn = document.getElementById("passwordless-btn");
+      pwBtn.textContent = state.passwordless_enabled
+        ? "✓ Disable Passwordless Connect"
+        : "⚡ Enable Passwordless Connect";
+
+      // Quit buttons
+      document.getElementById("quit-disconnect-btn").textContent = state.is_connected
+        ? "Quit & Disconnect"
+        : "Quit MyVPN";
+      document.getElementById("quit-keep-btn").style.display = state.is_connected ? "flex" : "none";
+
+      renderProfileDropdown(state);
+    };
+
+    // Event bindings
+    document.getElementById("power-btn").addEventListener("click", () => {
+      closeMenus();
+      if (!currentState || currentState.is_busy) return;
+      if (!currentState.selected_profile && !currentState.is_connected) {
+        postIpc({ action: "import_profile" });
+        return;
+      }
+      postIpc({ action: "toggle_connection" });
+    });
+
+    document.getElementById("gear-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const next = !settingsOpen;
+      closeMenus();
+      settingsOpen = next;
+      document.getElementById("settings-menu").classList.toggle("open", settingsOpen);
+      document.getElementById("gear-btn").classList.toggle("active", settingsOpen);
+    });
+
+    document.querySelectorAll("#settings-menu .menu-action").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const action = btn.getAttribute("data-action");
+        closeMenus();
+        postIpc({ action });
+      });
+    });
+
+    document.getElementById("empty-import-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeMenus();
+      postIpc({ action: "import_profile" });
+    });
+
+    document.getElementById("server-card").addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (currentState && (!currentState.profiles || currentState.profiles.length === 0)) {
+        closeMenus();
+        postIpc({ action: "import_profile" });
+        return;
+      }
+      const next = !profilesOpen;
+      closeMenus();
+      profilesOpen = next;
+      document.getElementById("profile-dropdown").classList.toggle("open", profilesOpen);
+      document.getElementById("server-card").classList.toggle("expanded", profilesOpen);
+    });
+
+    document.getElementById("auto-connect-row").addEventListener("click", () => {
+      if (!currentState) return;
+      postIpc({ action: "set_auto_connect", enabled: !currentState.auto_connect });
+    });
+
+    document.getElementById("error-close").addEventListener("click", () => {
+      postIpc({ action: "clear_error" });
+    });
+
+    document.addEventListener("click", () => {
+      if (settingsOpen || profilesOpen) {
+        closeMenus();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (settingsOpen || profilesOpen) {
+          closeMenus();
+        } else {
+          postIpc({ action: "hide" });
+        }
+      }
+    });
+
+    // Notify Rust once DOM is ready so initial state is immediately pushed
+    window.addEventListener("DOMContentLoaded", () => {
+      postIpc({ action: "ready" });
+    });
+  </script>
+</body>
+</html>
